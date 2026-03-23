@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>饮品配方管理系统</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background-color: #fff;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            padding: 25px 30px;
+        }
+        
+        header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        header h1::before {
+            content: '☕';
+            font-size: 2.5rem;
+        }
+        
+        header p {
+            opacity: 0.9;
+            font-size: 1.05rem;
+        }
+        
+        .main-content {
+            display: flex;
+            min-height: 750px;
+            border-top: 1px solid #eaeaea;
+        }
+        
+        /* 左侧树形导航区 */
+        .nav-panel {
+            width: 320px;
+            border-right: 1px solid #eaeaea;
+            background-color: #fafbfc;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+        
+        .nav-header {
+            padding: 20px;
+            border-bottom: 1px solid #eaeaea;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .nav-header h3 {
+            color: #2c3e50;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .btn-primary {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #2980b9;
+        }
+        
+        .btn-success {
+            background-color: #2ecc71;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background-color: #27ae60;
+        }
+        
+        .btn-warning {
+            background-color: #f39c12;
+            color: white;
+        }
+        
+        .btn-warning:hover {
+            background-color: #d68910;
+        }
+        
+        .btn-danger {
+            background-color: #e74c3c;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background-color: #c0392b;
+        }
+        
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid #bdc3c7;
+            color: #7f8c8d;
+        }
+        
+        .btn-outline:hover {
+            background-color: #ecf0f1;
+        }
+        
+        .file-ops {
+            padding: 15px 20px;
+            border-bottom: 1px solid #eaeaea;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .file-ops .btn {
+            flex: 1;
+            min-width: 120px;
+            justify-content: center;
+        }
+        
+        #fileInput {
+            display: none;
+        }
+        
+        .tree-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        
+        .tree-node {
+            margin-bottom: 4px;
+        }
+        
+        /* 树形结构样式 */
+        .tree-item {
+            padding: 10px 12px 10px 40px;
+            border-radius: 6px;
+            cursor: pointer;
+            position: relative;
+            user-select: none;
+            transition: background-color 0.15s;
+            display: flex;
+            align-items: center;
+        }
+        
+        .tree-item:hover {
+            background-color: #eef5ff;
+        }
+        
+        .tree-item.active {
+            background-color: #e1f0ff;
+            border-left: 4px solid #3498db;
+            font-weight: 600;
+        }
+        
+        .tree-item::before {
+            position: absolute;
+            left: 12px;
+            font-size: 1.1rem;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        
+        .series-item::before {
+            content: '📁';
+        }
+        
+        .product-item::before {
+            content: '📄';
+        }
+        
+        .series-item {
+            font-size: 1.05rem;
+            color: #2c3e50;
+            margin-left: 0;
+        }
+        
+        .product-item {
+            color: #34495e;
+            margin-left: 20px;
+        }
+        
+        .children {
+            margin-left: 20px;
+            display: none;
+        }
+        
+        .tree-item.expanded + .children {
+            display: block;
+        }
+        
+        .tree-item.expanded.series-item::before {
+            content: '📂';
+        }
+        
+        /* 右侧编辑区 */
+        .edit-panel {
+            flex: 1;
+            padding: 25px 30px;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        
+        .edit-header {
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .edit-header h3 {
+            color: #2c3e50;
+            font-size: 1.5rem;
+        }
+        
+        .edit-header p {
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+        
+        .edit-area {
+            flex: 1;
+            overflow-y: auto;
+        }
+        
+        .form-group {
+            margin-bottom: 22px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border 0.3s;
+        }
+        
+        .form-control:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+        
+        textarea.form-control {
+            min-height: 100px;
+            resize: vertical;
+            font-family: monospace;
+            font-size: 0.95rem;
+        }
+        
+        .btn-sm {
+            padding: 6px 10px;
+            font-size: 0.85rem;
+        }
+        
+        .edit-actions {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            text-align: right;
+        }
+        
+        /* SKU配方表格样式 */
+        .sku-table-container {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: #fff;
+            margin-top: 20px;
+        }
+        
+        .sku-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 800px;
+        }
+        
+        .sku-table th,
+        .sku-table td {
+            border: 1px solid #e1e4e8;
+            padding: 3px 5px;
+            text-align: left;
+            vertical-align: middle;
+        }
+        
+        .sku-table thead th {
+            background-color: #f6f8fa;
+            font-weight: 600;
+            color: #2c3e50;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        .sku-table tbody tr:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .sku-name-header {
+            background-color: #e3f2fd !important;
+            width: 90px; /* 固定的 1/2 宽度 */
+            min-width: 60px;
+            max-width: 120px;
+            position: sticky;
+            z-index: 20;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        /* 处理多列固定 */
+        .sku-table th:nth-child(1), .sku-table td:nth-child(1) { left: 0; }
+        .sku-table th:nth-child(2), .sku-table td:nth-child(2) { left: 60px; }
+        .sku-table th:nth-child(3), .sku-table td:nth-child(3) { left: 120px; }
+        
+        .sku-cell {
+            min-width: 120px;
+        }
+        
+        .sku-table-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        /* 原料管理样式 */
+        .ingredient-management {
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-radius: 8px;
+        }
+        
+        .ingredient-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .ingredient-tag {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background-color: #e8f4fd;
+            border: 1px solid #b6d8f5;
+            border-radius: 20px;
+            padding: 5px 12px;
+            font-size: 0.9rem;
+        }
+        
+        .ingredient-input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .ingredient-input-group input {
+            flex: 1;
+        }
+        
+        .ingredient-weight-input {
+            width: 80px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            text-align: center;
+        }
+        
+        .ingredient-weight-input:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+        
+        .sku-instructions-cell {
+            min-width: 150px;
+            max-width: 250px;
+            text-align: left;
+        }
+        
+        .sku-instructions-cell textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            resize: vertical;
+            min-height: 60px;
+            font-family: inherit;
+        }
+        
+        .status-bar {
+            padding: 12px 20px;
+            background-color: #f8f9fa;
+            border-top: 1px solid #eaeaea;
+            font-size: 0.9rem;
+            color: #666;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #95a5a6;
+        }
+        
+        .empty-state h4 {
+            margin-bottom: 10px;
+            font-size: 1.3rem;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        .drag-handle {
+            cursor: move;
+            color: #7f8c8d;
+            padding: 0 5px;
+        }
+        
+        .drag-handle:hover {
+            color: #3498db;
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 1200px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            .nav-panel {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #eaeaea;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>饮品配方管理系统</h1>
+            <p>加载、编辑并保存您的饮品产品系列与SKU配方数据。当前数据版本：<span id="currentVersion">未加载</span> | 最后更新：<span id="lastUpdated">-</span></p>
+        </header>
+
+        <div class="main-content">
+            <!-- 左侧导航与树形结构 -->
+            <div class="nav-panel">
+                <div class="nav-header">
+                    <h3>产品结构树</h3>
+                    <button class="btn btn-success" id="btnSaveChanges">💾 保存修改</button>
+                </div>
+                <div class="file-ops">
+                    <label for="fileInput" class="btn btn-outline">
+                        📂 加载配置
+                    </label>
+                    <input type="file" id="fileInput" accept=".json">
+                    <button class="btn btn-primary" id="btnDownload">⤵️ 下载配置</button>
+                </div>
+                <div class="tree-container" id="treeContainer">
+                    <!-- 树形结构将通过JavaScript动态生成 -->
+                    <div class="empty-state" id="emptyTreeState">
+                        <h4>暂无数据</h4>
+                        <p>请加载一个JSON配置文件，或开始添加新的产品系列。</p>
+                        <button class="btn btn-success" id="btnAddFirstSeries" style="margin-top: 15px;">➕ 添加第一个系列</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧编辑区域 -->
+            <div class="edit-panel">
+                <div class="edit-header">
+                    <h3 id="editTitle">请从左侧选择一项进行编辑</h3>
+                    <p id="editSubtitle">选择系列或产品以查看和修改其详细信息。</p>
+                </div>
+                <div class="edit-area">
+                    <!-- 空状态 -->
+                    <div class="empty-state" id="emptyEditState">
+                        <h4>未选择项目</h4>
+                        <p>在左侧导航树中点击任何一个项目（系列、产品）以在此处查看和编辑其内容。</p>
+                    </div>
+
+                    <!-- 系列编辑表单 (默认隐藏) -->
+                    <form id="seriesForm" class="hidden">
+                        <div class="form-group">
+                            <label for="seriesName">系列名称 *</label>
+                            <input type="text" id="seriesName" class="form-control" placeholder="例如：低脂拿铁" required>
+                        </div>
+                        <div class="edit-actions">
+                            <button type="button" class="btn btn-danger" id="btnDeleteSeries">🗑️ 删除此系列</button>
+                        </div>
+                    </form>
+
+                    <!-- 产品编辑表单 (默认隐藏) -->
+                    <form id="productForm" class="hidden">
+                        <div class="form-group">
+                            <label for="productName">产品名称 *</label>
+                            <input type="text" id="productName" class="form-control" placeholder="例如：超模阿萨姆红茶拿铁" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>可定制选项</label>
+                            <div class="form-group">
+                                <label for="cupTypes">杯型 (每行一个)</label>
+                                <textarea id="cupTypes" class="form-control" placeholder="标准杯&#10;吨吨桶"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="temperatures">温度 (每行一个)</label>
+                                <textarea id="temperatures" class="form-control" placeholder="冰&#10;热"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="sweetness">甜度 (每行一个)</label>
+                                <textarea id="sweetness" class="form-control" placeholder="不另外加糖&#10;少少0卡糖"></textarea>
+                            </div>
+                        </div>
+                        
+                        <!-- 原料管理区域 -->
+                        <div class="ingredient-management">
+                            <h4>原料管理</h4>
+                            <p>在此产品中添加、删除原料。在SKU表格中只需填写每种原料的重量。</p>
+                            
+                            <div class="ingredient-input-group">
+                                <input type="text" id="newIngredientName" class="form-control" placeholder="输入原料名称，如：厚乳">
+                                <button type="button" class="btn btn-primary" id="btnAddIngredient">➕ 添加原料</button>
+                            </div>
+                            
+                            <div class="ingredient-list" id="ingredientList">
+                                <!-- 原料标签会动态添加到这里 -->
+                            </div>
+                        </div>
+                        
+                        <!-- SKU表格容器 -->
+                        <div class="form-group">
+                            <label>SKU配方表格</label>
+                            <div>
+                                <button type="button" class="btn btn-primary" id="btnGenerateSkuTable">🔄 展开/生成SKU表格</button>
+                                <small style="margin-left: 10px; color: #666;">根据杯型、温度、甜度组合生成SKU表格</small>
+                            </div>
+                            
+                            <div id="skuTableContainer" class="hidden">
+                                <div class="sku-table-container">
+                                    <table class="sku-table" id="skuTable">
+                                        <thead id="skuTableHeader">
+                                            <!-- 表头由JS动态生成 -->
+                                        </thead>
+                                        <tbody id="skuTableBody">
+                                            <!-- 表体由JS动态生成 -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="sku-table-actions">
+                                    <button type="button" class="btn btn-success" id="btnApplyAllSku">✅ 应用全部更改</button>
+                                    <button type="button" class="btn btn-outline" id="btnCollapseSkuTable">📂 收起表格</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="edit-actions">
+                            <button type="button" class="btn btn-danger" id="btnDeleteProduct">🗑️ 删除此产品</button>
+                        </div>
+                    </form>
+                </div>
+                
+                <!-- 新增项目的按钮组 -->
+                <div class="edit-actions" id="globalAddButtons">
+                    <button type="button" class="btn btn-warning" id="btnAddSeries">➕ 添加新系列</button>
+                    <button type="button" class="btn btn-warning" id="btnAddProduct">➕ 添加新产品</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="status-bar">
+            <span>状态: <span id="statusMessage">就绪</span></span>
+            <span>项目总数: <span id="totalItems">0</span></span>
+        </div>
+    </div>
+
+    <script>
+        // 全局应用数据
+        let appData = {
+            version: "1.0.0",
+            last_updated: new Date().toISOString(),
+            product_series: []
+        };
+        
+        let currentSelection = { type: null, seriesIndex: null, productIndex: null };
+        let expandedSeries = new Set();
+        let draggedElement = null;
+
+        // DOM 元素引用
+        const treeContainer = document.getElementById('treeContainer');
+        const emptyTreeState = document.getElementById('emptyTreeState');
+        const emptyEditState = document.getElementById('emptyEditState');
+        const currentVersionEl = document.getElementById('currentVersion');
+        const lastUpdatedEl = document.getElementById('lastUpdated');
+        const statusMessageEl = document.getElementById('statusMessage');
+        const totalItemsEl = document.getElementById('totalItems');
+        const globalAddButtons = document.getElementById('globalAddButtons');
+
+        // 表单
+        const seriesForm = document.getElementById('seriesForm');
+        const productForm = document.getElementById('productForm');
+        const editTitle = document.getElementById('editTitle');
+        const editSubtitle = document.getElementById('editSubtitle');
+
+        // 原料管理元素
+        const newIngredientName = document.getElementById('newIngredientName');
+        const btnAddIngredient = document.getElementById('btnAddIngredient');
+        const ingredientList = document.getElementById('ingredientList');
+
+        // SKU表格相关元素
+        const skuTableContainer = document.getElementById('skuTableContainer');
+        const skuTableHeader = document.getElementById('skuTableHeader');
+        const skuTableBody = document.getElementById('skuTableBody');
+        const btnGenerateSkuTable = document.getElementById('btnGenerateSkuTable');
+        const btnApplyAllSku = document.getElementById('btnApplyAllSku');
+        const btnCollapseSkuTable = document.getElementById('btnCollapseSkuTable');
+
+        // 初始化函数
+        function init() {
+            bindEvents();
+            updateStatusBar();
+            renderTree();
+            showEditForm(null);
+        }
+
+        // 事件绑定
+        function bindEvents() {
+            // 文件操作
+            document.getElementById('fileInput').addEventListener('change', handleFileLoad);
+            document.getElementById('btnDownload').addEventListener('click', handleFileDownload);
+            document.getElementById('btnSaveChanges').addEventListener('click', saveChanges);
+
+            // 全局添加按钮
+            document.getElementById('btnAddFirstSeries').addEventListener('click', () => addNewItem('series'));
+            document.getElementById('btnAddSeries').addEventListener('click', () => addNewItem('series'));
+            document.getElementById('btnAddProduct').addEventListener('click', () => addNewItem('product'));
+
+            // 删除按钮
+            document.getElementById('btnDeleteSeries').addEventListener('click', deleteSelectedItem);
+            document.getElementById('btnDeleteProduct').addEventListener('click', deleteSelectedItem);
+
+            // 表单实时保存
+            seriesForm.addEventListener('change', (e) => saveFormToData(e));
+            productForm.addEventListener('change', (e) => saveFormToData(e));
+
+            // 原料管理事件
+            btnAddIngredient.addEventListener('click', addIngredient);
+            newIngredientName.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addIngredient();
+                }
+            });
+
+            // SKU表格事件
+            btnGenerateSkuTable.addEventListener('click', generateSkuTableForCurrentProduct);
+            btnApplyAllSku.addEventListener('click', applyAllSkuChanges);
+            btnCollapseSkuTable.addEventListener('click', () => {
+                skuTableContainer.classList.add('hidden');
+            });
+        }
+
+        // 处理文件加载
+        function handleFileLoad(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const loadedData = JSON.parse(e.target.result);
+                    if (loadedData && Array.isArray(loadedData.product_series)) {
+                        appData = loadedData;
+                        expandedSeries.clear();
+                        updateStatusBar();
+                        renderTree();
+                        showEditForm(null);
+                        setStatus(`已成功加载文件: ${file.name}`, 'success');
+                    } else {
+                        throw new Error('JSON结构无效：缺少 product_series 数组');
+                    }
+                } catch (err) {
+                    setStatus(`加载失败: ${err.message}`, 'error');
+                    console.error('JSON解析错误:', err);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // 处理文件下载
+        function handleFileDownload() {
+            appData.last_updated = new Date().toISOString();
+            appData.version = (parseFloat(appData.version) + 0.1).toFixed(1);
+
+            const dataStr = JSON.stringify(appData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            // a.download = `drink_config_${appData.version}_${new Date().toISOString().slice(0,10)}.json`;
+            a.download = `products.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            setStatus(`配置文件已下载: ${a.download}`, 'success');
+            updateStatusBar();
+        }
+
+        // 保存修改
+        function saveChanges() {
+            saveFormToData();
+            appData.last_updated = new Date().toISOString();
+            updateStatusBar();
+            renderTree();
+            setStatus('所有修改已保存到内存中。', 'success');
+        }
+
+        // 更新状态栏
+        function updateStatusBar() {
+            currentVersionEl.textContent = appData.version || '未加载';
+            lastUpdatedEl.textContent = appData.last_updated ? new Date(appData.last_updated).toLocaleString('zh-CN') : '-';
+
+            let totalSeries = appData.product_series.length;
+            let totalProducts = 0;
+            let totalSkus = 0;
+            
+            appData.product_series.forEach(series => {
+                totalProducts += series.products.length;
+                series.products.forEach(product => {
+                    totalSkus += product.skus.length;
+                });
+            });
+            
+            totalItemsEl.textContent = `${totalSeries}系列 / ${totalProducts}产品 / ${totalSkus}SKU`;
+        }
+
+        // 渲染树形导航
+        function renderTree() {
+            const oldSelection = {...currentSelection};
+            const oldExpanded = new Set(expandedSeries);
+            // 记录当前表格是否可见
+            const isTableVisible = skuTableContainer && !skuTableContainer.classList.contains('hidden');
+
+            treeContainer.innerHTML = '';
+            
+            if (appData.product_series.length === 0) {
+                emptyTreeState.classList.remove('hidden');
+                treeContainer.appendChild(emptyTreeState);
+                globalAddButtons.classList.add('hidden');
+                return;
+            }
+            
+            emptyTreeState.classList.add('hidden');
+            globalAddButtons.classList.remove('hidden');
+
+            appData.product_series.forEach((series, sIndex) => {
+                const seriesNode = document.createElement('div');
+                seriesNode.className = 'tree-node';
+                seriesNode.draggable = true;
+                seriesNode.addEventListener('dragstart', (e) => handleDragStart(e, 'series', sIndex));
+                seriesNode.addEventListener('dragover', handleDragOver);
+                seriesNode.addEventListener('drop', (e) => handleDrop(e, 'series', sIndex));
+
+                const seriesItem = document.createElement('div');
+                const isActive = oldSelection.type === 'series' && oldSelection.seriesIndex === sIndex;
+                seriesItem.className = `tree-item series-item ${isActive ? 'active' : ''}`;
+                
+                if (oldExpanded.has(sIndex)) {
+                    seriesItem.classList.add('expanded');
+                }
+                
+                seriesItem.innerHTML = `
+                    <span class="drag-handle">☰</span>
+                    <span>${series.series_name}</span>
+                `;
+                
+                seriesItem.dataset.type = 'series';
+                seriesItem.dataset.index = sIndex;
+                seriesItem.addEventListener('click', (e) => handleTreeItemClick(e, 'series', sIndex));
+                seriesNode.appendChild(seriesItem);
+
+                const seriesChildren = document.createElement('div');
+                seriesChildren.className = 'children';
+                
+                series.products.forEach((product, pIndex) => {
+                    const productNode = document.createElement('div');
+                    productNode.className = 'tree-node';
+                    productNode.draggable = true;
+                    productNode.addEventListener('dragstart', (e) => handleDragStart(e, 'product', sIndex, pIndex));
+                    productNode.addEventListener('dragover', handleDragOver);
+                    productNode.addEventListener('drop', (e) => handleDrop(e, 'product', sIndex, pIndex));
+
+                    const productItem = document.createElement('div');
+                    const isProductActive = oldSelection.type === 'product' && oldSelection.seriesIndex === sIndex && oldSelection.productIndex === pIndex;
+                    productItem.className = `tree-item product-item ${isProductActive ? 'active' : ''}`;
+                    
+                    productItem.innerHTML = `
+                        <span class="drag-handle">☰</span>
+                        <span>${product.product_name}</span>
+                    `;
+                    
+                    productItem.dataset.type = 'product';
+                    productItem.dataset.sIndex = sIndex;
+                    productItem.dataset.pIndex = pIndex;
+                    productItem.addEventListener('click', (e) => handleTreeItemClick(e, 'product', sIndex, pIndex));
+                    productNode.appendChild(productItem);
+                    seriesChildren.appendChild(productNode);
+                });
+                
+                seriesNode.appendChild(seriesChildren);
+                treeContainer.appendChild(seriesNode);
+            });
+
+            if (oldSelection.type) {
+                currentSelection = oldSelection;
+                showEditForm(oldSelection.type, oldSelection.seriesIndex, oldSelection.productIndex, isTableVisible);
+            }
+        }
+
+        // 拖拽功能
+        function handleDragStart(e, type, sIndex, pIndex = null) {
+            draggedElement = { type, seriesIndex: sIndex, productIndex: pIndex };
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', '');
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleDrop(e, targetType, targetSIndex, targetPIndex = null) {
+            e.preventDefault();
+            
+            if (!draggedElement) return;
+            
+            const { type, seriesIndex, productIndex } = draggedElement;
+            
+            if (type === 'series' && targetType === 'series') {
+                // 系列间拖拽
+                if (seriesIndex !== targetSIndex) {
+                    const [movedSeries] = appData.product_series.splice(seriesIndex, 1);
+                    appData.product_series.splice(targetSIndex, 0, movedSeries);
+                    renderTree();
+                    setStatus('系列顺序已更新。', 'success');
+                }
+            } else if (type === 'product' && targetType === 'product') {
+                // 同系列内产品拖拽
+                if (seriesIndex === targetSIndex && productIndex !== targetPIndex) {
+                    const series = appData.product_series[seriesIndex];
+                    const [movedProduct] = series.products.splice(productIndex, 1);
+                    series.products.splice(targetPIndex, 0, movedProduct);
+                    renderTree();
+                    setStatus('产品顺序已更新。', 'success');
+                }
+            }
+            
+            draggedElement = null;
+        }
+
+        // 处理树节点点击
+        function handleTreeItemClick(event, type, sIndex, pIndex = null) {
+            event.stopPropagation();
+            const itemEl = event.currentTarget;
+
+            if (type === 'series') {
+                itemEl.classList.toggle('expanded');
+                if (itemEl.classList.contains('expanded')) {
+                    expandedSeries.add(sIndex);
+                } else {
+                    expandedSeries.delete(sIndex);
+                }
+            }
+
+            currentSelection = { type, seriesIndex: sIndex, productIndex: pIndex };
+            document.querySelectorAll('.tree-item.active').forEach(el => el.classList.remove('active'));
+            itemEl.classList.add('active');
+
+            showEditForm(type, sIndex, pIndex);
+            setStatus(`已选择: ${getSelectedItemName()}`, 'info');
+        }
+
+        // 显示编辑表单
+        function showEditForm(type, sIndex, pIndex, keepTable = false) {
+            [seriesForm, productForm, emptyEditState].forEach(el => el.classList.add('hidden'));
+            
+            if (!keepTable) {
+                skuTableContainer.classList.add('hidden');
+            }
+
+            if (!type) {
+                emptyEditState.classList.remove('hidden');
+                editTitle.textContent = '请从左侧选择一项进行编辑';
+                editSubtitle.textContent = '选择系列或产品以查看和修改其详细信息。';
+                return;
+            }
+
+            const series = appData.product_series[sIndex];
+            let selectedForm;
+
+            switch(type) {
+                case 'series':
+                    selectedForm = seriesForm;
+                    editTitle.textContent = `编辑系列: ${series.series_name}`;
+                    editSubtitle.textContent = `包含 ${series.products.length} 个产品`;
+                    document.getElementById('seriesName').value = series.series_name;
+                    break;
+                case 'product':
+                    selectedForm = productForm;
+                    const product = series.products[pIndex];
+                    editTitle.textContent = `编辑产品: ${product.product_name}`;
+                    editSubtitle.textContent = `隶属于"${series.series_name}"系列`;
+                    
+                    // 填充产品表单
+                    document.getElementById('productName').value = product.product_name;
+                    document.getElementById('cupTypes').value = product.customizable_options.cup_types.join('\n');
+                    document.getElementById('temperatures').value = product.customizable_options.temperatures.join('\n');
+                    document.getElementById('sweetness').value = product.customizable_options.sweetness.join('\n');
+                    
+                    // 填充原料列表
+                    renderIngredientList(product);
+                    
+                    // 只有在不要求保留的情况下才隐藏
+                    if (!keepTable) {
+                        skuTableContainer.classList.add('hidden');
+                    }
+                    break;
+            }
+            
+            selectedForm.classList.remove('hidden');
+        }
+
+        // 渲染原料列表
+        function renderIngredientList(product) {
+            ingredientList.innerHTML = '';
+            
+            // 获取该产品所有SKU中出现的原料
+            const allIngredients = new Set();
+            product.skus.forEach(sku => {
+                sku.ingredients.forEach(ing => {
+                    allIngredients.add(ing.ingredient_name);
+                });
+            });
+            
+            // 显示原料标签
+            allIngredients.forEach(ingredientName => {
+                const tag = document.createElement('div');
+                tag.className = 'ingredient-tag';
+                tag.innerHTML = `
+                    <span>${ingredientName}</span>
+                    <button type="button" class="btn btn-sm btn-danger" data-ingredient="${ingredientName}">×</button>
+                `;
+                ingredientList.appendChild(tag);
+            });
+            
+            // 绑定删除事件
+            ingredientList.querySelectorAll('button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const ingredientName = btn.getAttribute('data-ingredient');
+                    if (confirm(`确定要删除原料"${ingredientName}"吗？这会影响所有SKU。`)) {
+                        // 从所有SKU中删除该原料
+                        product.skus.forEach(sku => {
+                            sku.ingredients = sku.ingredients.filter(ing => ing.ingredient_name !== ingredientName);
+                        });
+                        renderIngredientList(product);
+                        setStatus(`已删除原料: ${ingredientName}`, 'success');
+                    }
+                });
+            });
+        }
+
+        // 添加原料
+        function addIngredient() {
+            const ingredientName = newIngredientName.value.trim();
+            if (!ingredientName) {
+                setStatus('请输入原料名称。', 'warning');
+                return;
+            }
+
+            const { type, seriesIndex, productIndex } = currentSelection;
+            if (type !== 'product') {
+                setStatus('请先选择一个产品。', 'warning');
+                return;
+            }
+
+            const product = appData.product_series[seriesIndex].products[productIndex];
+            
+            // 检查是否已存在
+            const allIngredients = new Set();
+            product.skus.forEach(sku => {
+                sku.ingredients.forEach(ing => {
+                    allIngredients.add(ing.ingredient_name);
+                });
+            });
+            
+            if (allIngredients.has(ingredientName)) {
+                setStatus(`原料"${ingredientName}"已存在。`, 'warning');
+                return;
+            }
+            
+            // 为所有SKU添加新原料，默认重量为0
+            product.skus.forEach(sku => {
+                sku.ingredients.push({
+                    ingredient_name: ingredientName,
+                    weight: 0
+                });
+            });
+            
+            newIngredientName.value = '';
+            renderIngredientList(product);
+            setStatus(`已添加原料: ${ingredientName}`, 'success');
+        }
+
+        // 将表单数据保存回全局 appData
+        function saveFormToData(event) {
+            const { type, seriesIndex, productIndex } = currentSelection;
+            if (type === null) return;
+
+            try {
+                switch(type) {
+                    case 'series':
+                        appData.product_series[seriesIndex].series_name = document.getElementById('seriesName').value.trim();
+                        editTitle.textContent = `编辑系列: ${appData.product_series[seriesIndex].series_name}`;
+                        renderTree();
+                        break;
+                    case 'product':
+                        // 检查是否来自表格
+                        const isFromTable = event && (event.target.closest('#skuTableContainer') !== null);
+                        
+                        if (isFromTable) {
+                            applyAllSkuChanges();
+                            return; // 直接返回，不刷新树，不收起表格
+                        }
+
+                        const product = appData.product_series[seriesIndex].products[productIndex];
+                        product.product_name = document.getElementById('productName').value.trim();
+                        product.customizable_options = {
+                            cup_types: document.getElementById('cupTypes').value.trim().split('\n').map(s => s.trim()).filter(s => s),
+                            temperatures: document.getElementById('temperatures').value.trim().split('\n').map(s => s.trim()).filter(s => s),
+                            sweetness: document.getElementById('sweetness').value.trim().split('\n').map(s => s.trim()).filter(s => s)
+                        };
+                        editTitle.textContent = `编辑产品: ${product.product_name}`;
+                        
+                        // 结构变更时刷新树，但通过 showEditForm 逻辑控制表格显隐
+                        renderTree();
+                        break;
+                }
+                
+                setStatus(`"${getSelectedItemName()}"的修改已保存。`, 'info');
+            } catch (err) {
+                console.error('保存表单数据时出错:', err);
+                setStatus('保存失败，请检查数据格式。', 'error');
+            }
+        }
+
+        // 为当前选中的产品生成SKU表格
+        function generateSkuTableForCurrentProduct() {
+            const { type, seriesIndex, productIndex } = currentSelection;
+            if (type !== 'product' || seriesIndex === null || productIndex === null) {
+                setStatus('请先选择一个产品。', 'warning');
+                return;
+            }
+
+            const product = appData.product_series[seriesIndex].products[productIndex];
+            const cupTypes = product.customizable_options.cup_types;
+            const temperatures = product.customizable_options.temperatures;
+            const sweetnessLevels = product.customizable_options.sweetness;
+
+            if (cupTypes.length === 0 || temperatures.length === 0 || sweetnessLevels.length === 0) {
+                setStatus('请先填写完整的产品可定制选项（杯型、温度、甜度）。', 'warning');
+                return;
+            }
+
+            // 获取该产品的所有原料
+            const allIngredients = new Set();
+            product.skus.forEach(sku => {
+                sku.ingredients.forEach(ing => {
+                    allIngredients.add(ing.ingredient_name);
+                });
+            });
+            
+            const ingredientArray = Array.from(allIngredients);
+
+            // 清空现有表格
+            skuTableHeader.innerHTML = '';
+            skuTableBody.innerHTML = '';
+
+            // 生成表头
+            const headerRow = document.createElement('tr');
+            
+            // 固定列：杯型、温度、甜度
+            ['杯型', '温度', '甜度'].forEach(col => {
+                const th = document.createElement('th');
+                th.textContent = col;
+                th.className = 'sku-name-header';
+                headerRow.appendChild(th);
+            });
+            
+            // 原料列
+            ingredientArray.forEach(ingredient => {
+                const th = document.createElement('th');
+                th.textContent = ingredient;
+                th.title = ingredient;
+                headerRow.appendChild(th);
+            });
+            
+            // 制作说明列
+            const instructionsTh = document.createElement('th');
+            instructionsTh.textContent = '制作说明';
+            instructionsTh.className = 'sku-instructions-cell';
+            headerRow.appendChild(instructionsTh);
+            
+            skuTableHeader.appendChild(headerRow);
+
+            // 生成表体
+            cupTypes.forEach(cup => {
+                temperatures.forEach(temp => {
+                    sweetnessLevels.forEach(sweet => {
+                        const skuName = `${product.product_name}/${cup}/${temp}/${sweet}`;
+                        const existingSku = product.skus.find(s => s.sku_name === skuName);
+                        
+                        // 创建行
+                        const row = document.createElement('tr');
+                        
+                        // 杯型、温度、甜度单元格
+                        [cup, temp, sweet].forEach(value => {
+                            const td = document.createElement('td');
+                            td.textContent = value;
+                            td.className = 'sku-name-header';
+                            row.appendChild(td);
+                        });
+                        
+                        // 原料重量单元格
+                        ingredientArray.forEach(ingredient => {
+                            const td = document.createElement('td');
+                            const input = document.createElement('input');
+                            input.type = 'number';
+                            input.min = 0;
+                            input.step = 1;
+                            input.className = 'ingredient-weight-input';
+                            
+                            // 查找该原料的重量
+                            let weight = 0;
+                            if (existingSku) {
+                                const ing = existingSku.ingredients.find(i => i.ingredient_name === ingredient);
+                                if (ing) {
+                                    weight = ing.weight;
+                                }
+                            }
+                            
+                            input.value = weight;
+                            input.dataset.skuName = skuName;
+                            input.dataset.ingredient = ingredient;
+                            td.appendChild(input);
+                            row.appendChild(td);
+                        });
+                        
+                        // 制作说明单元格
+                        const instructionsTd = document.createElement('td');
+                        instructionsTd.className = 'sku-instructions-cell';
+                        const instructionsTextarea = document.createElement('textarea');
+                        instructionsTextarea.placeholder = '输入制作说明...';
+                        instructionsTextarea.dataset.skuName = skuName;
+                        
+                        if (existingSku) {
+                            instructionsTextarea.value = existingSku.instructions || '';
+                        }
+                        
+                        instructionsTd.appendChild(instructionsTextarea);
+                        row.appendChild(instructionsTd);
+                        
+                        skuTableBody.appendChild(row);
+                    });
+                });
+            });
+
+            // 显示表格容器
+            skuTableContainer.classList.remove('hidden');
+            setStatus(`已为"${product.product_name}"生成SKU表格，共 ${product.skus.length} 个SKU。`, 'success');
+        }
+
+        // 应用表格中的所有更改
+        function applyAllSkuChanges() {
+            const { seriesIndex, productIndex } = currentSelection;
+            if (seriesIndex === null || productIndex === null) return;
+
+            const product = appData.product_series[seriesIndex].products[productIndex];
+            const rows = skuTableBody.querySelectorAll('tr');
+            
+            rows.forEach(row => {
+                const cup = row.cells[0].textContent;
+                const temp = row.cells[1].textContent;
+                const sweet = row.cells[2].textContent;
+                const skuName = `${product.product_name}/${cup}/${temp}/${sweet}`;
+                
+                // 查找或创建SKU
+                let sku = product.skus.find(s => s.sku_name === skuName);
+                if (!sku) {
+                    sku = {
+                        sku_name: skuName,
+                        instructions: '',
+                        ingredients: []
+                    };
+                    product.skus.push(sku);
+                }
+                
+                // 更新制作说明
+                const instructionsTextarea = row.querySelector('textarea');
+                if (instructionsTextarea) {
+                    sku.instructions = instructionsTextarea.value.trim();
+                }
+                
+                // 更新原料重量
+                sku.ingredients = [];
+                const weightInputs = row.querySelectorAll('.ingredient-weight-input');
+                weightInputs.forEach(input => {
+                    const ingredientName = input.dataset.ingredient;
+                    const weight = parseInt(input.value) || 0;
+                    
+                    if (ingredientName && weight > 0) {
+                        sku.ingredients.push({
+                            ingredient_name: ingredientName,
+                            weight: weight
+                        });
+                    }
+                });
+            });
+            
+            setStatus(`已成功应用所有SKU的更改。`, 'success');
+        }
+
+        // 添加新项目（系列、产品）
+        function addNewItem(itemType) {
+            let sIndex = currentSelection.seriesIndex;
+            let pIndex = currentSelection.productIndex;
+
+            switch(itemType) {
+                case 'series':
+                    sIndex = appData.product_series.length;
+                    appData.product_series.push({
+                        series_name: `新系列 ${sIndex + 1}`,
+                        products: []
+                    });
+                    break;
+                case 'product':
+                    if (sIndex === null) {
+                        setStatus('请先选择一个系列以添加产品。', 'warning');
+                        return;
+                    }
+                    pIndex = appData.product_series[sIndex].products.length;
+                    appData.product_series[sIndex].products.push({
+                        product_name: `新产品 ${pIndex + 1}`,
+                        customizable_options: { cup_types: ['标准杯'], temperatures: ['冰', '热'], sweetness: ['标准糖'] },
+                        skus: []
+                    });
+                    break;
+            }
+
+            updateStatusBar();
+            renderTree();
+            handleTreeItemClick({ currentTarget: null, stopPropagation: () => {} }, itemType, sIndex, pIndex);
+            setStatus(`已添加新的${itemType === 'series' ? '系列' : '产品'}。`, 'success');
+        }
+
+        // 删除当前选中的项目
+        function deleteSelectedItem() {
+            const { type, seriesIndex, productIndex } = currentSelection;
+            const itemName = getSelectedItemName();
+            
+            if (!type || !confirm(`确定要删除"${itemName}"吗？此操作不可撤销。`)) {
+                return;
+            }
+
+            try {
+                switch(type) {
+                    case 'series':
+                        appData.product_series.splice(seriesIndex, 1);
+                        expandedSeries.delete(seriesIndex);
+                        currentSelection = { type: null, seriesIndex: null, productIndex: null };
+                        break;
+                    case 'product':
+                        appData.product_series[seriesIndex].products.splice(productIndex, 1);
+                        currentSelection = { type: 'series', seriesIndex, productIndex: null };
+                        break;
+                }
+                
+                updateStatusBar();
+                renderTree();
+                showEditForm(currentSelection.type, currentSelection.seriesIndex, currentSelection.productIndex);
+                setStatus(`"${itemName}"已被删除。`, 'success');
+            } catch (err) {
+                setStatus('删除失败。', 'error');
+            }
+        }
+
+        // 辅助函数：获取当前选中项的名称
+        function getSelectedItemName() {
+            const { type, seriesIndex, productIndex } = currentSelection;
+            
+            if (type === 'series') {
+                return appData.product_series[seriesIndex]?.series_name;
+            } else if (type === 'product') {
+                return appData.product_series[seriesIndex]?.products[productIndex]?.product_name;
+            }
+            
+            return '未知项目';
+        }
+
+        // 辅助函数：设置状态消息
+        function setStatus(message, type = 'info') {
+            statusMessageEl.textContent = message;
+            statusMessageEl.style.color = type === 'error' ? '#e74c3c' : type === 'success' ? '#27ae60' : type === 'warning' ? '#f39c12' : '#3498db';
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
