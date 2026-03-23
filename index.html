@@ -1037,12 +1037,19 @@
 
             const product = appData.product_series[seriesIndex].products[productIndex];
             
+            // 确保 skus 数组存在
+            if (!product.skus) {
+                product.skus = [];
+            }
+            
             // 检查是否已存在
             const allIngredients = new Set();
             product.skus.forEach(sku => {
-                sku.ingredients.forEach(ing => {
-                    allIngredients.add(ing.ingredient_name);
-                });
+                if (sku.ingredients) {
+                    sku.ingredients.forEach(ing => {
+                        allIngredients.add(ing.ingredient_name);
+                    });
+                }
             });
             
             if (allIngredients.has(ingredientName)) {
@@ -1050,8 +1057,39 @@
                 return;
             }
             
+            // 如果目前没有 SKU，我们可以先尝试生成基础 SKU 或者只是记录这个原料意向
+            // 但目前的逻辑是原料必须依附于 SKU 存在。
+            // 修复：如果当前没有 SKU，则先根据当前的定制选项生成默认的空 SKU 列表
+            if (product.skus.length === 0) {
+                const cupTypes = product.customizable_options.cup_types;
+                const temperatures = product.customizable_options.temperatures;
+                const sweetnessLevels = product.customizable_options.sweetness;
+                
+                if (cupTypes.length > 0 && temperatures.length > 0 && sweetnessLevels.length > 0) {
+                    cupTypes.forEach(cup => {
+                        temperatures.forEach(temp => {
+                            sweetnessLevels.forEach(sweet => {
+                                product.skus.push({
+                                    sku_name: `${product.product_name}/${cup}/${temp}/${sweet}`,
+                                    instructions: '',
+                                    ingredients: []
+                                });
+                            });
+                        });
+                    });
+                } else {
+                    // 如果连选项都没有，则创建一个通用占位 SKU 以存储原料定义
+                    product.skus.push({
+                        sku_name: `${product.product_name}/默认配置`,
+                        instructions: '',
+                        ingredients: []
+                    });
+                }
+            }
+            
             // 为所有SKU添加新原料，默认重量为0
             product.skus.forEach(sku => {
+                if (!sku.ingredients) sku.ingredients = [];
                 sku.ingredients.push({
                     ingredient_name: ingredientName,
                     weight: 0
